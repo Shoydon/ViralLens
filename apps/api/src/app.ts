@@ -3,8 +3,11 @@ import cookieParser from 'cookie-parser';
 import { MAX_UPLOAD_BYTES } from '@virallens/shared';
 import { config } from './config.js';
 import { getDb, vectorExtensionLoaded } from './db/index.js';
+import { asyncHandler } from './lib/async-handler.js';
 import { HttpError } from './lib/errors.js';
+import { describeLlm } from './lib/llm.js';
 import { authRouter } from './routes/auth.routes.js';
+import { chatRouter } from './routes/chat.routes.js';
 import { documentsRouter } from './routes/documents.routes.js';
 
 export function createApp() {
@@ -41,17 +44,25 @@ export function createApp() {
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
 
-  app.get('/api/health', (_req, res) => {
-    res.json({
-      ok: true,
-      vectorExtension: vectorExtensionLoaded ? 'sqlite-vec' : 'js-fallback',
-    });
-  });
+  app.get(
+    '/api/health',
+    asyncHandler(async (_req, res) => {
+      const llm = await describeLlm();
+      res.json({
+        ok: true,
+        vectorExtension: vectorExtensionLoaded ? 'sqlite-vec' : 'js-fallback',
+        embeddingProvider: config.embeddingProvider,
+        answersEnabled: llm.configured,
+        llm,
+      });
+    }),
+  );
 
-  // Authentication and document management are available. Chat, audit and
-  // citation-verification routes are restored by their own workstreams.
+  // Authentication, document management and chat are available. The standalone
+  // audit and citation-verification routes are restored by their own workstreams.
   app.use('/api/auth', authRouter);
   app.use('/api/documents', documentsRouter);
+  app.use('/api/chat', chatRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
