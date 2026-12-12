@@ -144,9 +144,10 @@ describe('API foundation', () => {
     expectNoStore(response);
   });
 
-  it('keeps audit and citation-verification routers unmounted', async () => {
+  it('mounts the audit and citation-verification routes behind authentication', async () => {
     const probes = [
       { path: '/api/audit', method: 'GET' },
+      { path: '/api/audit/verify', method: 'GET' },
       { path: '/api/verify/citation', method: 'POST' },
     ];
 
@@ -157,9 +158,33 @@ describe('API foundation', () => {
           ? { headers: { 'content-type': 'application/json' }, body: '{}' }
           : {}),
       });
-      expect(response.status).toBe(404);
+      // 401, not 404: the router is mounted, and an anonymous caller is
+      // rejected before any owner-scoped read happens.
+      expect(response.status).toBe(401);
       expectNoStore(response);
     }
+  });
+
+  it('serves the provenance routes to an authenticated caller', async () => {
+    const signup = await postJson('/api/auth/signup', credentials());
+    expect(signup.status).toBe(201);
+    const cookie = (signup.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+
+    const entries = await fetch(`${baseUrl}/api/audit`, { headers: { cookie } });
+    expect(entries.status).toBe(200);
+    expect((await entries.json()) as { entries: unknown[] }).toEqual({ entries: [] });
+
+    const chain = await fetch(`${baseUrl}/api/audit/verify`, { headers: { cookie } });
+    expect(chain.status).toBe(200);
+    expect((await chain.json()) as { status: string }).toMatchObject({ status: 'empty' });
+
+    // Reaches the router's own validation rather than the 404 handler.
+    const citation = await fetch(`${baseUrl}/api/verify/citation`, {
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: '{}',
+    });
+    expect(citation.status).toBe(400);
   });
 
   it('returns no-store for unknown API routes', async () => {
