@@ -1,0 +1,28 @@
+{
+  "name": "virallens",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run build:shared && concurrently -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev --workspace @virallens/api",
+    "dev:web": "npm run dev --workspace @virallens/web",
+    "build": "npm run build:shared && npm run build --workspace @virallens/api && npm run build --workspace @virallens/web",
+    "start": "concurrently -n api,web -c cyan,magenta \"npm run start --workspace @virallens/api\" \"npm run start --workspace @virallens/web\"",
+    "test": "npm run build:shared && npm run test --workspace @virallens/api && npm run test --workspace @virallens/web",
+    "typecheck": "npm run build:shared && npm run typecheck --workspace @virallens/api && npm run typecheck --workspace @virallens/web",
+    "build:shared": "npm run build --workspace @virallens/shared"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20.11"
+  },
+  "packageManager": "pnpm@10.30.2+sha512.36cdc707e7b7940a988c9c1ecf88d084f8514b5c3f085f53a2e244c2921d3b2545bc20dd4ebe1fc245feec463bb298aecea7a63ed1f7680b877dc6379d8d0cb4"
+}
