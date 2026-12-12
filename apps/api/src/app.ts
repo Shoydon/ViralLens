@@ -1,9 +1,11 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
+import { MAX_UPLOAD_BYTES } from '@virallens/shared';
 import { config } from './config.js';
 import { getDb, vectorExtensionLoaded } from './db/index.js';
 import { HttpError } from './lib/errors.js';
 import { authRouter } from './routes/auth.routes.js';
+import { documentsRouter } from './routes/documents.routes.js';
 
 export function createApp() {
   getDb();
@@ -46,10 +48,10 @@ export function createApp() {
     });
   });
 
-  // Domain routers are intentionally unmounted while the API foundation is
-  // established. Authentication remains available; domain routes are restored
-  // by their own workstreams.
+  // Authentication and document management are available. Chat, audit and
+  // citation-verification routes are restored by their own workstreams.
   app.use('/api/auth', authRouter);
+  app.use('/api/documents', documentsRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
@@ -58,6 +60,12 @@ export function createApp() {
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (error instanceof HttpError) {
       res.status(error.status).json({ error: error.message, details: error.details });
+      return;
+    }
+    if (typeof error === 'object' && error && (error as { code?: string }).code === 'LIMIT_FILE_SIZE') {
+      res
+        .status(413)
+        .json({ error: `Files must be ${Math.round(MAX_UPLOAD_BYTES / 1024 / 1024)} MB or smaller` });
       return;
     }
     console.error('[api] unhandled error', error);

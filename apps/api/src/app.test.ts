@@ -120,9 +120,15 @@ describe('API foundation', () => {
     expectNoStore(response);
   });
 
-  it('does not mount domain routers', async () => {
+  it('mounts document routes behind authentication', async () => {
+    const response = await fetch(`${baseUrl}/api/documents`);
+
+    expect(response.status).toBe(401);
+    expectNoStore(response);
+  });
+
+  it('keeps non-document domain routers unmounted', async () => {
     const probes = [
-      { path: '/api/documents', method: 'GET' },
       { path: '/api/chat/conversations', method: 'GET' },
       { path: '/api/audit', method: 'GET' },
       { path: '/api/verify/citation', method: 'POST' },
