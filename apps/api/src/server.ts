@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { createApp } from './app.js';
 import { config } from './config.js';
+import { loadOrCreateSigningKey } from './crypto/keys.js';
 import { closeDb } from './db/index.js';
 import { beginShutdown, waitForIdle } from './ingest/queue.js';
 import { recoverInterruptedIngests } from './ingest/recovery.js';
@@ -13,6 +14,16 @@ fs.mkdirSync(config.storageDir, { recursive: true, mode: 0o700 });
 
 // Opening the app applies migrations before the server accepts traffic.
 const app = createApp();
+
+// Resolve the audit signing key before the first request can need it, so a
+// missing or malformed key fails at startup rather than mid-transaction. The
+// key material itself is never logged: only its source and id, which is a
+// digest of the public half.
+const signingKey = loadOrCreateSigningKey();
+console.log(`[audit] signing key ${signingKey.keyId} (${signingKey.source})`);
+if (signingKey.permissionWarning) {
+  console.warn(`[audit] ${signingKey.permissionWarning}`);
+}
 
 // Recovery must run before listen so no request can observe a document left
 // mid-flight by the previous process.

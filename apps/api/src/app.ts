@@ -6,9 +6,11 @@ import { getDb, vectorExtensionLoaded } from './db/index.js';
 import { asyncHandler } from './lib/async-handler.js';
 import { HttpError } from './lib/errors.js';
 import { describeLlm } from './lib/llm.js';
+import { auditRouter } from './routes/audit.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { chatRouter } from './routes/chat.routes.js';
 import { documentsRouter } from './routes/documents.routes.js';
+import { verifyRouter } from './routes/verify.routes.js';
 
 export function createApp() {
   getDb();
@@ -58,11 +60,13 @@ export function createApp() {
     }),
   );
 
-  // Authentication, document management and chat are available. The standalone
-  // audit and citation-verification routes are restored by their own workstreams.
   app.use('/api/auth', authRouter);
   app.use('/api/documents', documentsRouter);
   app.use('/api/chat', chatRouter);
+  // Provenance surface: the signed audit chain and fresh citation verification.
+  // Both routers are owner-scoped behind requireUser.
+  app.use('/api/audit', auditRouter);
+  app.use('/api/verify', verifyRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
