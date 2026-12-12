@@ -1,0 +1,69 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-canvas: oklch(0.99 0.004 260);
+  --color-surface: oklch(1 0 0);
+  --color-line: oklch(0.91 0.006 260);
+  --color-ink: oklch(0.22 0.015 265);
+  --color-muted: oklch(0.52 0.014 265);
+  --color-accent: oklch(0.52 0.19 268);
+  --color-accent-soft: oklch(0.96 0.02 268);
+  --color-warn: oklch(0.62 0.17 48);
+  --color-danger: oklch(0.56 0.2 22);
+  --color-ok: oklch(0.52 0.12 152);
+}
+
+@media (prefers-color-scheme: dark) {
+  @theme {
+    --color-canvas: oklch(0.19 0.012 265);
+    --color-surface: oklch(0.23 0.014 265);
+    --color-line: oklch(0.32 0.016 265);
+    --color-ink: oklch(0.95 0.005 265);
+    --color-muted: oklch(0.68 0.012 265);
+    --color-accent: oklch(0.72 0.15 268);
+    --color-accent-soft: oklch(0.29 0.04 268);
+    --color-warn: oklch(0.76 0.14 60);
+    --color-danger: oklch(0.7 0.17 22);
+    --color-ok: oklch(0.78 0.13 158);
+  }
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  border-color: var(--color-line);
+}
+
+::selection {
+  background: var(--color-accent-soft);
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.animate-pulse-soft { animation: pulse-soft 1.6s ease-in-out infinite; }
+
+@keyframes typing-dot {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+.animate-typing-dot { animation: typing-dot 1.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-typing-dot { animation: none; opacity: 0.6; }
+}
+
+/* Thin scrollbars so the two panes do not shout at each other. */
+.scroll-slim::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-slim::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 9999px;
+}
+.scroll-slim::-webkit-scrollbar-track { background: transparent; }
