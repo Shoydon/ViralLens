@@ -64,9 +64,19 @@ describe('API foundation', () => {
     expect(response.status).toBe(200);
     expectNoStore(response);
 
-    const body = (await response.json()) as { ok: boolean; vectorExtension: string };
+    const body = (await response.json()) as {
+      ok: boolean;
+      vectorExtension: string;
+      embeddingProvider: string;
+      answersEnabled: boolean;
+      llm: { provider: string; model: string; external: boolean; configured: boolean };
+    };
     expect(body.ok).toBe(true);
     expect(body.vectorExtension).toMatch(/^(sqlite-vec|js-fallback)$/);
+    expect(body.embeddingProvider).toMatch(/^(local|voyage)$/);
+    expect(body.answersEnabled).toBe(body.llm.configured);
+    expect(body.llm.provider).toMatch(/^(ollama|gemini|none)$/);
+    expect(body.llm).not.toHaveProperty('apiKey');
   });
 
   it('rejects unauthenticated access without caching the error', async () => {
@@ -127,9 +137,15 @@ describe('API foundation', () => {
     expectNoStore(response);
   });
 
-  it('keeps non-document domain routers unmounted', async () => {
+  it('mounts chat routes behind authentication', async () => {
+    const response = await fetch(`${baseUrl}/api/chat/conversations`);
+
+    expect(response.status).toBe(401);
+    expectNoStore(response);
+  });
+
+  it('keeps audit and citation-verification routers unmounted', async () => {
     const probes = [
-      { path: '/api/chat/conversations', method: 'GET' },
       { path: '/api/audit', method: 'GET' },
       { path: '/api/verify/citation', method: 'POST' },
     ];
