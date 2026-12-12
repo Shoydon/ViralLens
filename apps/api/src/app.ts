@@ -1,0 +1,68 @@
+import express, { type NextFunction, type Request, type Response } from 'express';
+import cookieParser from 'cookie-parser';
+import { config } from './config.js';
+import { getDb, vectorExtensionLoaded } from './db/index.js';
+import { HttpError } from './lib/errors.js';
+import { authRouter } from './routes/auth.routes.js';
+
+export function createApp() {
+  getDb();
+  const app = express();
+
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  // All API responses are user-scoped or live state. Never let a shared
+  // cache — including Vercel's external-rewrite cache — store them.
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    next();
+  });
+
+  // Browser talks to the API from the Next.js origin only, with cookies.
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin === config.webOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
+      res.setHeader('Vary', 'Origin');
+    }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
+  app.use(cookieParser());
+  app.use(express.json({ limit: '1mb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      ok: true,
+      vectorExtension: vectorExtensionLoaded ? 'sqlite-vec' : 'js-fallback',
+    });
+  });
+
+  // Domain routers are intentionally unmounted while the API foundation is
+  // established. Authentication remains available; domain routes are restored
+  // by their own workstreams.
+  app.use('/api/auth', authRouter);
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
+
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (error instanceof HttpError) {
+      res.status(error.status).json({ error: error.message, details: error.details });
+      return;
+    }
+    console.error('[api] unhandled error', error);
+    res.status(500).json({ error: 'Something went wrong' });
+  });
+
+  return app;
+}
