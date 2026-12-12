@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+.env
+.env.local
+data/
+storage/
+.DS_Store
+*.log
+.cache/
+models/
+.test-tmp/
+keys/
+opencode_handover.md
